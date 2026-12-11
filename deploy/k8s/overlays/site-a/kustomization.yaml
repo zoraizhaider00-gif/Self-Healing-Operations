@@ -1,0 +1,33 @@
+# Site A - PRIMARY. Full replica count, hosts the monitoring stack.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+labels:
+  - pairs:
+      nexus.site: site-a
+    includeSelectors: false
+patches:
+  - target: {kind: ConfigMap, name: nexus-config}
+    patch: |-
+      - op: replace
+        path: /data/NEXUS_SITE_NAME
+        value: site-a
+      - op: replace
+        path: /data/NEXUS_SITE_ROLE
+        value: primary
+      - op: replace
+        path: /data/NEXUS_SITE_REGION
+        value: campus-north
+      - op: replace
+        path: /data/NEXUS_PEER_SITE_NAME
+        value: site-b
+      - op: replace
+        path: /data/NEXUS_PEER_SITE_URL
+        value: http://site-b.nexus.internal:30080
+      - op: replace
+        path: /data/NEXUS_PROMETHEUS_URL
+        value: http://prometheus.monitoring:9090
+      - op: replace
+        path: /data/NEXUS_GRAFANA_URL
+        value: http://localhost:3000

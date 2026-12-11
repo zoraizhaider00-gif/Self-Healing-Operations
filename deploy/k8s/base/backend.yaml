@@ -1,0 +1,138 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nexus-backend
+  namespace: nexus
+automountServiceAccountToken: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-backend
+  namespace: nexus
+  labels:
+    app.kubernetes.io/name: nexus-backend
+    app.kubernetes.io/component: api
+    selfheal.nexus/managed: "true"
+  annotations:
+    selfheal.nexus/min-replicas: "2"
+    selfheal.nexus/promoted-replicas: "2"
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nexus-backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nexus-backend
+        app.kubernetes.io/component: api
+        selfheal.nexus/managed: "true"
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: nexus-backend
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 15
+      containers:
+        - name: api
+          image: nexus/backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: nexus-config
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NEXUS_DATA_DIR
+              value: /data
+            - name: NEXUS_DB_PATH
+              value: /data/nexus_ad.db
+            - name: NEXUS_JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: nexus-secrets, key: jwt-secret}
+            - name: NEXUS_FERNET_KEY
+              valueFrom:
+                secretKeyRef: {name: nexus-secrets, key: fernet-key}
+            - name: NEXUS_CONTROLLER_TOKEN
+              valueFrom:
+                secretKeyRef: {name: nexus-secrets, key: controller-token}
+            - name: NEXUS_SITE_TOKEN
+              valueFrom:
+                secretKeyRef: {name: nexus-secrets, key: site-token}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          startupProbe:
+            httpGet: {path: /api/health/live, port: http}
+            periodSeconds: 3
+            failureThreshold: 20
+          livenessProbe:
+            httpGet: {path: /api/health/live, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /api/health/ready, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: nexus-data
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus-backend
+  namespace: nexus
+  labels:
+    app.kubernetes.io/name: nexus-backend
+spec:
+  selector:
+    app.kubernetes.io/name: nexus-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: nexus-backend
+  namespace: nexus
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nexus-backend

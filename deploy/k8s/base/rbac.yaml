@@ -1,0 +1,88 @@
+# Least-privilege RBAC.
+#
+# nexus-selfheal  : namespace-scoped. Read deployments/pods, scale and patch
+#                   deployments (scale + rollout-restart annotation), delete
+#                   pods. No secrets, no cluster-wide writes, no exec.
+# nexus-backend   : read-only view for the dashboard (namespace objects +
+#                   nodes and node metrics, which are cluster-scoped).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nexus-selfheal
+  namespace: nexus
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nexus-selfheal
+  namespace: nexus
+subjects:
+  - kind: ServiceAccount
+    name: nexus-selfheal
+    namespace: nexus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: nexus-selfheal
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nexus-backend-view
+  namespace: nexus
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods", "services", "events"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nexus-backend-view
+  namespace: nexus
+subjects:
+  - kind: ServiceAccount
+    name: nexus-backend
+    namespace: nexus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: nexus-backend-view
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: nexus-backend-nodes-view
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: nexus-backend-nodes-view
+subjects:
+  - kind: ServiceAccount
+    name: nexus-backend
+    namespace: nexus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: nexus-backend-nodes-view

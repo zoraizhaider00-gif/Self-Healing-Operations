@@ -1,0 +1,53 @@
+# k3d cluster definition for one site. Rendered by scripts/setup.sh with the
+# values in infra/sites.env (python string.Template placeholders).
+#
+# Each site is an independent single-node k3s cluster (own control plane,
+# own etcd/sqlite datastore, own CoreDNS, own pod/service CIDRs) attached to
+#   * its own site LAN bridge  (${LAN_NETWORK}  ${LAN_SUBNET})
+#   * the shared WAN bridge     (${WAN_NETWORK} at ${WAN_IP}) - attached by setup.sh
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: ${NAME}
+servers: 1
+agents: 0
+image: ${K3S_IMAGE}
+network: ${LAN_NETWORK}
+kubeAPI:
+  host: "127.0.0.1"
+  hostIP: "127.0.0.1"
+  hostPort: "${API_PORT}"
+ports:
+  - port: 127.0.0.1:${HTTP_PORT}:${FRONTEND_NODEPORT}
+    nodeFilters: [server:0:direct]
+${EXTRA_PORTS}
+options:
+  k3d:
+    wait: true
+    timeout: "240s"
+    disableLoadbalancer: true
+  k3s:
+    extraArgs:
+      # Lightweight profile: no Traefik/ServiceLB (NodePort entry instead).
+      - arg: --disable=traefik,servicelb
+        nodeFilters: [server:*]
+      - arg: --cluster-cidr=${POD_CIDR}
+        nodeFilters: [server:*]
+      - arg: --service-cidr=${SERVICE_CIDR}
+        nodeFilters: [server:*]
+      - arg: --cluster-dns=${CLUSTER_DNS}
+        nodeFilters: [server:*]
+      - arg: --node-label=nexus.site=${NAME}
+        nodeFilters: [server:*]
+      # Small-disk VM: absolute eviction thresholds instead of the default
+      # percentages (10-15% of a 20 GB disk would already be "disk pressure"),
+      # and never garbage-collect the locally imported images.
+      - arg: --kubelet-arg=eviction-hard=memory.available<100Mi,nodefs.available<300Mi,imagefs.available<300Mi
+        nodeFilters: [server:*]
+      - arg: --kubelet-arg=image-gc-high-threshold=99
+        nodeFilters: [server:*]
+      - arg: --kubelet-arg=image-gc-low-threshold=98
+        nodeFilters: [server:*]
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: false

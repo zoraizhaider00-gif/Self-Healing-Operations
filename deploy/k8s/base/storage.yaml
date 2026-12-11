@@ -1,0 +1,13 @@
+# SQLite data volume (k3s local-path provisioner). Backend replicas on the
+# single site node share it; WAL mode + busy_timeout handle concurrency.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nexus-data
+  namespace: nexus
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 512Mi

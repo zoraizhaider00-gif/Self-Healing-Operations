@@ -1,0 +1,10 @@
+# Monitoring stack - deployed to Site A only (resource budget).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - prometheus-rbac.yaml
+  - prometheus-config.yaml
+  - prometheus-rules.yaml
+  - prometheus.yaml
+  - alertmanager.yaml

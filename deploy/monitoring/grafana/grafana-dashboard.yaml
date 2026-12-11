@@ -1,0 +1,30 @@
+# Provisioned Grafana dashboard (generated; edit panels in Grafana and export to update)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  namespace: monitoring
+data:
+  nexus-selfheal.json: "{\n \"uid\": \"nexus-selfheal\",\n \"title\": \"NEXUS Self-Healing Operations\",\n \"schemaVersion\": 39,\n \"refresh\": \"10s\",\n \"time\": {\n  \"from\": \"now-1h\",\n  \"to\"\
+    : \"now\"\n },\n \"panels\": [\n  {\n   \"id\": 1,\n   \"type\": \"stat\",\n   \"title\": \"Peer site reachability (1 = up)\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"prom\"\
+    \n   },\n   \"gridPos\": {\n    \"x\": 0,\n    \"y\": 0,\n    \"w\": 6,\n    \"h\": 5\n   },\n   \"targets\": [\n    {\n     \"refId\": \"A\",\n     \"expr\": \"selfheal_peer_up\",\n     \"legendFormat\"\
+    : \"{{site}} -> {{peer}}\"\n    }\n   ]\n  },\n  {\n   \"id\": 2,\n   \"type\": \"stat\",\n   \"title\": \"Standby promoted\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"prom\"\
+    \n   },\n   \"gridPos\": {\n    \"x\": 6,\n    \"y\": 0,\n    \"w\": 6,\n    \"h\": 5\n   },\n   \"targets\": [\n    {\n     \"refId\": \"A\",\n     \"expr\": \"selfheal_promoted\",\n     \"legendFormat\"\
+    : \"{{site}}\"\n    }\n   ]\n  },\n  {\n   \"id\": 3,\n   \"type\": \"stat\",\n   \"title\": \"Open incidents\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"prom\"\n   },\n\
+    \   \"gridPos\": {\n    \"x\": 12,\n    \"y\": 0,\n    \"w\": 6,\n    \"h\": 5\n   },\n   \"targets\": [\n    {\n     \"refId\": \"A\",\n     \"expr\": \"selfheal_incidents_open\",\n     \"legendFormat\"\
+    : \"{{site}}\"\n    }\n   ]\n  },\n  {\n   \"id\": 4,\n   \"type\": \"stat\",\n   \"title\": \"GSLB active / backup servers\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"prom\"\
+    \n   },\n   \"gridPos\": {\n    \"x\": 18,\n    \"y\": 0,\n    \"w\": 6,\n    \"h\": 5\n   },\n   \"targets\": [\n    {\n     \"refId\": \"A\",\n     \"expr\": \"haproxy_backend_active_servers{proxy=\\\
+    \"nexus_sites\\\"}\",\n     \"legendFormat\": \"active\"\n    }\n   ]\n  },\n  {\n   \"id\": 5,\n   \"type\": \"timeseries\",\n   \"title\": \"Ready vs desired replicas\",\n   \"datasource\": {\n  \
+    \  \"type\": \"prometheus\",\n    \"uid\": \"prom\"\n   },\n   \"gridPos\": {\n    \"x\": 0,\n    \"y\": 5,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"targets\": [\n    {\n     \"refId\": \"A\",\n \
+    \    \"expr\": \"selfheal_deployment_ready_replicas\",\n     \"legendFormat\": \"{{site}} {{deployment}}\"\n    }\n   ]\n  },\n  {\n   \"id\": 6,\n   \"type\": \"timeseries\",\n   \"title\": \"Detections\
+    \ (rate, 5m)\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"prom\"\n   },\n   \"gridPos\": {\n    \"x\": 12,\n    \"y\": 5,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"targets\"\
+    : [\n    {\n     \"refId\": \"A\",\n     \"expr\": \"sum by (site, condition) (increase(selfheal_detections_total[5m]))\",\n     \"legendFormat\": \"{{site}} {{condition}}\"\n    }\n   ]\n  },\n  {\n\
+    \   \"id\": 7,\n   \"type\": \"timeseries\",\n   \"title\": \"Healing actions by result\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"prom\"\n   },\n   \"gridPos\": {\n   \
+    \ \"x\": 0,\n    \"y\": 13,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"targets\": [\n    {\n     \"refId\": \"A\",\n     \"expr\": \"sum by (site, action, result) (selfheal_actions_total)\",\n     \"\
+    legendFormat\": \"{{site}} {{action}} {{result}}\"\n    }\n   ]\n  },\n  {\n   \"id\": 8,\n   \"type\": \"timeseries\",\n   \"title\": \"Last recovery time (s)\",\n   \"datasource\": {\n    \"type\"\
+    : \"prometheus\",\n    \"uid\": \"prom\"\n   },\n   \"gridPos\": {\n    \"x\": 12,\n    \"y\": 13,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"targets\": [\n    {\n     \"refId\": \"A\",\n     \"expr\"\
+    : \"selfheal_last_recovery_seconds\",\n     \"legendFormat\": \"{{site}} {{condition}}\"\n    }\n   ]\n  },\n  {\n   \"id\": 9,\n   \"type\": \"timeseries\",\n   \"title\": \"Endpoint latency (ms)\"\
+    ,\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"prom\"\n   },\n   \"gridPos\": {\n    \"x\": 0,\n    \"y\": 21,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"targets\": [\n    {\n\
+    \     \"refId\": \"A\",\n     \"expr\": \"selfheal_endpoint_latency_ms\",\n     \"legendFormat\": \"{{site}} {{deployment}}\"\n    }\n   ]\n  },\n  {\n   \"id\": 10,\n   \"type\": \"timeseries\",\n\
+    \   \"title\": \"Backend health\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"prom\"\n   },\n   \"gridPos\": {\n    \"x\": 12,\n    \"y\": 21,\n    \"w\": 12,\n    \"h\": 8\n\
+    \   },\n   \"targets\": [\n    {\n     \"refId\": \"A\",\n     \"expr\": \"nexus_backend_up\",\n     \"legendFormat\": \"{{site}} {{pod}}\"\n    }\n   ]\n  }\n ]\n}"

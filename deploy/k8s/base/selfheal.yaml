@@ -1,0 +1,105 @@
+# Self-healing controller: one replica per site (Recreate strategy so two
+# controllers never act at the same time during an update).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nexus-selfheal
+  namespace: nexus
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-selfheal
+  namespace: nexus
+  labels:
+    app.kubernetes.io/name: nexus-selfheal
+    app.kubernetes.io/component: controller
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nexus-selfheal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nexus-selfheal
+        app.kubernetes.io/component: controller
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: nexus-selfheal
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: controller
+          image: nexus/selfheal:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: nexus-config
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SELFHEAL_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SELFHEAL_SITE
+              valueFrom:
+                configMapKeyRef: {name: nexus-config, key: NEXUS_SITE_NAME}
+            - name: SELFHEAL_ROLE
+              valueFrom:
+                configMapKeyRef: {name: nexus-config, key: NEXUS_SITE_ROLE}
+            - name: SELFHEAL_PEER_NAME
+              valueFrom:
+                configMapKeyRef: {name: nexus-config, key: NEXUS_PEER_SITE_NAME}
+            - name: SELFHEAL_PEER_URL
+              valueFrom:
+                configMapKeyRef: {name: nexus-config, key: NEXUS_PEER_SITE_URL}
+            - name: NEXUS_CONTROLLER_TOKEN
+              valueFrom:
+                secretKeyRef: {name: nexus-secrets, key: controller-token}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 96Mi}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            failureThreshold: 4
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus-selfheal
+  namespace: nexus
+  labels:
+    app.kubernetes.io/name: nexus-selfheal
+spec:
+  selector:
+    app.kubernetes.io/name: nexus-selfheal
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

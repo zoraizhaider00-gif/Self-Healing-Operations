@@ -1,0 +1,49 @@
+# Site B - STANDBY / RECOVERY. Runs one replica of each workload (warm
+# standby) and is promoted to full capacity by its self-healing controller
+# when Site A becomes unreachable.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+labels:
+  - pairs:
+      nexus.site: site-b
+    includeSelectors: false
+patches:
+  - target: {kind: ConfigMap, name: nexus-config}
+    patch: |-
+      - op: replace
+        path: /data/NEXUS_SITE_NAME
+        value: site-b
+      - op: replace
+        path: /data/NEXUS_SITE_ROLE
+        value: standby
+      - op: replace
+        path: /data/NEXUS_SITE_REGION
+        value: campus-south
+      - op: replace
+        path: /data/NEXUS_PEER_SITE_NAME
+        value: site-a
+      - op: replace
+        path: /data/NEXUS_PEER_SITE_URL
+        value: http://site-a.nexus.internal:30080
+      - op: replace
+        path: /data/NEXUS_PROMETHEUS_URL
+        value: http://site-a.nexus.internal:30090
+  - target: {kind: Deployment, name: "nexus-(backend|frontend)"}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+      - op: replace
+        path: /metadata/annotations/selfheal.nexus~1min-replicas
+        value: "1"
+  # With one standby replica, minAvailable=1 would block every voluntary
+  # disruption (node drain); allow one pod at a time to be disrupted instead.
+  - target: {kind: PodDisruptionBudget}
+    patch: |-
+      - op: remove
+        path: /spec/minAvailable
+      - op: add
+        path: /spec/maxUnavailable
+        value: 1

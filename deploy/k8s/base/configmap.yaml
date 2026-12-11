@@ -1,0 +1,34 @@
+# Site-independent defaults. Overlays patch the site-specific keys.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nexus-config
+  namespace: nexus
+data:
+  NEXUS_SITE_NAME: "site-x"
+  NEXUS_SITE_ROLE: "primary"
+  NEXUS_SITE_REGION: "unset"
+  NEXUS_PEER_SITE_NAME: ""
+  NEXUS_PEER_SITE_URL: ""
+  NEXUS_K8S_NAMESPACE: "nexus"
+  NEXUS_PROMETHEUS_URL: ""
+  NEXUS_GRAFANA_URL: ""
+  NEXUS_CONTROLLER_URL: "http://nexus-selfheal:8080"
+  NEXUS_CHAOS_ENABLED: "true"
+  NEXUS_CORS_ORIGINS: "http://localhost:8080,http://localhost:8081,http://localhost:8082"
+  NEXUS_SESSION_EXPIRE_MINUTES: "120"
+  # --- self-healing controller ---
+  SELFHEAL_INTERVAL: "10"
+  SELFHEAL_ENDPOINTS: "nexus-backend|http://nexus-backend:8000/api/health/ready,nexus-frontend|http://nexus-frontend:8080/healthz"
+  SELFHEAL_ENDPOINT_FAIL_THRESHOLD: "3"
+  SELFHEAL_COOLDOWN_SECONDS: "90"
+  SELFHEAL_MAX_ACTIONS_PER_HOUR: "6"
+  SELFHEAL_VERIFY_TIMEOUT_SECONDS: "120"
+  SELFHEAL_CRASHLOOP_RESTARTS: "4"
+  SELFHEAL_NOTREADY_GRACE_SECONDS: "90"
+  SELFHEAL_DEGRADED_GRACE_SECONDS: "240"
+  SELFHEAL_PEER_FAIL_THRESHOLD: "3"
+  SELFHEAL_PEER_RECOVER_THRESHOLD: "3"
+  SELFHEAL_PROMOTION_ENABLED: "true"
+  SELFHEAL_DRY_RUN: "false"
+  SELFHEAL_BACKEND_URL: "http://nexus-backend:8000"

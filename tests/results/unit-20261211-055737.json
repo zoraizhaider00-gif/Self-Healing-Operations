@@ -1,0 +1,36 @@
+{
+ "timestamp": "2026-12-11T05:57:57",
+ "host": "zoraiz-VMware-Virtual-Platform",
+ "suites": [
+  {
+   "name": "Backend API tests (pytest)",
+   "command": "bash -c cd '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project/backend' && '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project/.venv/bin/python' -m pytest -q -p no:warnings tests",
+   "status": "PASS",
+   "summary": "18 passed in 14.29s"
+  },
+  {
+   "name": "Self-healing controller tests (pytest)",
+   "command": "/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project/.venv/bin/python -m pytest -q -p no:warnings /home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project/selfheal/tests",
+   "status": "PASS",
+   "summary": "20 passed in 0.23s"
+  },
+  {
+   "name": "Frontend type-check + build",
+   "command": "npm run build",
+   "status": "SKIPPED",
+   "summary": "npm not installed on this host (the frontend is built inside Docker by deploy.sh)"
+  },
+  {
+   "name": "Shell script syntax (bash -n)",
+   "command": "bash -c for f in '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project'/scripts/*.sh '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project'/scripts/chaos/*.sh '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project'/tests/e2e/*.sh '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project'/tests/*.sh; do bash -n \"$f\" || exit 1; done && echo OK all scripts parse",
+   "status": "PASS",
+   "summary": "OK all scripts parse"
+  },
+  {
+   "name": "Kustomize render (kubectl kustomize)",
+   "command": "bash -c for d in deploy/k8s/overlays/site-a deploy/k8s/overlays/site-b deploy/monitoring deploy/monitoring/grafana; do kubectl kustomize '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project'/$d >/dev/null || exit 1; done && echo OK all overlays render",
+   "status": "PASS",
+   "summary": "OK all overlays render"
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules
+  namespace: monitoring
+data:
+  nexus.yml: |
+    groups:
+      - name: nexus-availability
+        rules:
+          - alert: NexusSiteUnreachable
+            expr: up{job="site-b"} == 0
+            for: 45s
+            labels: {severity: critical}
+            annotations:
+              summary: "Site B is unreachable from Site A over the inter-site link"
+          - alert: NexusPeerSiteDown
+            expr: selfheal_peer_up == 0
+            for: 30s
+            labels: {severity: critical}
+            annotations:
+              summary: "Self-healing controller at {{ $labels.site }} reports peer {{ $labels.peer }} down"
+          - alert: NexusBackendUnhealthy
+            expr: nexus_backend_up == 0
+            for: 15s
+            labels: {severity: warning}
+            annotations:
+              summary: "Backend pod {{ $labels.pod }} at {{ $labels.site }} reports unhealthy"
+          - alert: NexusBackendScrapeFailing
+            expr: up{job="site-a-pods", app="nexus-backend"} == 0
+            for: 30s
+            labels: {severity: warning}
+            annotations:
+              summary: "Prometheus cannot scrape backend pod {{ $labels.pod }}"
+          - alert: NexusEndpointDown
+            expr: selfheal_endpoint_up == 0
+            for: 20s
+            labels: {severity: critical}
+            annotations:
+              summary: "Service endpoint {{ $labels.deployment }} at {{ $labels.site }} failing health checks"
+      - name: nexus-workloads
+        rules:
+          - alert: NexusDeploymentDegraded
+            expr: selfheal_deployment_ready_replicas < selfheal_deployment_desired_replicas
+            for: 30s
+            labels: {severity: warning}
+            annotations:
+              summary: "{{ $labels.deployment }} at {{ $labels.site }} has fewer ready replicas than desired"
+          - alert: NexusPodsNotReady
+            expr: selfheal_pods_not_ready > 0
+            for: 30s
+            labels: {severity: warning}
+            annotations:
+              summary: "{{ $value }} pod(s) of {{ $labels.deployment }} at {{ $labels.site }} not ready (crash loop or failing readiness)"
+          - alert: NexusReplicaFloorViolated
+            expr: selfheal_deployment_desired_replicas < selfheal_deployment_min_replicas
+            for: 0s
+            labels: {severity: warning}
+            annotations:
+              summary: "{{ $labels.deployment }} at {{ $labels.site }} scaled below its self-healing floor"
+      - name: nexus-selfheal
+        rules:
+          - alert: NexusSelfHealEscalation
+            expr: increase(selfheal_escalations_total[15m]) > 0
+            labels: {severity: critical}
+            annotations:
+              summary: "Self-healing budget exhausted at {{ $labels.site }} ({{ $labels.condition }}) - manual action required"
+          - alert: NexusSelfHealActionFailed
+            expr: increase(selfheal_actions_total{result="failed"}[10m]) > 0
+            labels: {severity: warning}
+            annotations:
+              summary: "A self-healing action failed at {{ $labels.site }}"
+          - alert: NexusSelfHealControllerStale
+            expr: time() - selfheal_last_loop_timestamp > 60
+            for: 30s
+            labels: {severity: critical}
+            annotations:
+              summary: "Self-healing controller at {{ $labels.site }} has not completed a loop for over 60s"
+          - alert: NexusStandbyPromoted
+            expr: selfheal_promoted == 1
+            labels: {severity: info}
+            annotations:
+              summary: "Standby site {{ $labels.site }} has been promoted to serve traffic"
+      - name: nexus-gslb
+        rules:
+          - alert: NexusGSLBFailoverActive
+            expr: haproxy_backend_active_servers{proxy="nexus_sites"} == 0 and haproxy_backend_backup_servers{proxy="nexus_sites"} > 0
+            for: 10s
+            labels: {severity: critical}
+            annotations:
+              summary: "Global load balancer is serving traffic from the backup site"
+          - alert: NexusGSLBNoBackends
+            expr: haproxy_backend_active_servers{proxy="nexus_sites"} + haproxy_backend_backup_servers{proxy="nexus_sites"} == 0
+            for: 10s
+            labels: {severity: critical}
+            annotations:
+              summary: "No site is available behind the global load balancer"

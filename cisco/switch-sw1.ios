@@ -1,0 +1,51 @@
+enable
+configure terminal
+hostname HQ-Access-SW1
+no ip domain-lookup
+
+vlan 10
+ name IT_DEPT
+vlan 20
+ name HR_DEPT
+vlan 30
+ name FINANCE_DEPT
+vlan 99
+ name MGMT_SERVERS
+
+interface range FastEthernet0/1 - 6
+ description IT Department Ports
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+
+interface range FastEthernet0/7 - 12
+ description HR Department Ports
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+
+interface range FastEthernet0/13 - 18
+ description Finance Department Ports
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+
+interface FastEthernet0/24
+ description HQ-Services-PT Server
+ switchport mode access
+ switchport access vlan 99
+ spanning-tree portfast
+
+interface GigabitEthernet0/1
+ description 802.1Q Trunk to HQ-Core-R1
+ switchport mode trunk
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,99
+
+interface vlan 99
+ ip address 192.168.99.2 255.255.255.0
+ no shutdown
+
+ip default-gateway 192.168.99.1
+end
+write memory

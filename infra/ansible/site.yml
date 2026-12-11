@@ -1,0 +1,55 @@
+# OPTIONAL: provision a fresh Ubuntu VM and build the whole platform with Ansible.
+# Equivalent to scripts/install_dependencies.sh + scripts/setup.sh.
+# Not executed in the development environment (Ansible was not installed there);
+# the Bash scripts are the tested path.
+#
+#   ansible-playbook -i "localhost," -c local infra/ansible/site.yml -K
+- name: NEXUS Self-Healing Operations - provision and deploy
+  hosts: all
+  vars:
+    project_dir: "{{ playbook_dir }}/../.."
+    k3d_version: v5.9.0
+    target_user: "{{ ansible_env.SUDO_USER | default(ansible_user_id) }}"
+  tasks:
+    - name: Install apt packages
+      become: true
+      ansible.builtin.apt:
+        name: [docker.io, python3-venv, curl, jq]
+        state: present
+        update_cache: true
+
+    - name: Enable Docker
+      become: true
+      ansible.builtin.service: {name: docker, state: started, enabled: true}
+
+    - name: Add user to docker group
+      become: true
+      ansible.builtin.user: {name: "{{ target_user }}", groups: docker, append: true}
+
+    - name: Create ~/.local/bin
+      ansible.builtin.file: {path: "{{ ansible_env.HOME }}/.local/bin", state: directory, mode: "0755"}
+
+    - name: Install k3d (checksum verified)
+      ansible.builtin.get_url:
+        url: "https://github.com/k3d-io/k3d/releases/download/{{ k3d_version }}/k3d-linux-amd64"
+        checksum: "sha256:https://github.com/k3d-io/k3d/releases/download/{{ k3d_version }}/checksums.txt"
+        dest: "{{ ansible_env.HOME }}/.local/bin/k3d"
+        mode: "0755"
+
+    - name: Read latest stable kubectl version
+      ansible.builtin.uri: {url: https://dl.k8s.io/release/stable.txt, return_content: true}
+      register: kver
+
+    - name: Install kubectl (checksum verified)
+      ansible.builtin.get_url:
+        url: "https://dl.k8s.io/release/{{ kver.content | trim }}/bin/linux/amd64/kubectl"
+        checksum: "sha256:https://dl.k8s.io/release/{{ kver.content | trim }}/bin/linux/amd64/kubectl.sha256"
+        dest: "{{ ansible_env.HOME }}/.local/bin/kubectl"
+        mode: "0755"
+
+    - name: Build both sites and deploy (runs with docker group via sg)
+      ansible.builtin.command: sg docker -c "{{ project_dir }}/scripts/setup.sh"
+      args: {chdir: "{{ project_dir }}"}
+      environment:
+        PATH: "{{ ansible_env.HOME }}/.local/bin:{{ ansible_env.PATH }}"
+      changed_when: true

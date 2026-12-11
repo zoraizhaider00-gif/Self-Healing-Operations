@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - storage.yaml
+  - rbac.yaml
+  - backend.yaml
+  - frontend.yaml
+  - selfheal.yaml
+  - networkpolicy.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: nexus-platform
+    includeSelectors: false
+images:
+  - name: nexus/backend
+    newTag: "2.0.1"
+  - name: nexus/frontend
+    newTag: "2.0.1"
+  - name: nexus/selfheal
+    newTag: "2.0.1"

@@ -1,0 +1,30 @@
+{
+ "timestamp": "2026-12-10T22:38:53",
+ "host": "zoraiz-VMware-Virtual-Platform",
+ "suites": [
+  {
+   "name": "Backend API tests (pytest)",
+   "command": "bash -c cd '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project/backend' && '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project/.venv/bin/python' -m pytest -q -p no:warnings tests",
+   "status": "PASS",
+   "summary": "18 passed in 7.78s"
+  },
+  {
+   "name": "Self-healing controller tests (pytest)",
+   "command": "/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project/.venv/bin/python -m pytest -q -p no:warnings /home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project/selfheal/tests",
+   "status": "PASS",
+   "summary": "15 passed in 0.10s"
+  },
+  {
+   "name": "Frontend type-check + build",
+   "command": "bash -c cd '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project/frontend' && { [[ -d node_modules ]] || npm ci --no-audit --no-fund >/dev/null; } && npm run build",
+   "status": "PASS",
+   "summary": "\u2713 built in 9.12s"
+  },
+  {
+   "name": "Shell script syntax (bash -n)",
+   "command": "bash -c for f in '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project'/scripts/*.sh '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project'/scripts/chaos/*.sh '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project'/tests/e2e/*.sh '/home/zoraiz/.config/Claude/scratch-workspaces/b669f42e-201f-4e33-94f4-ceb05e79d305/a0d36965-33ce-4206-9080-b2a2958eb468/scratch-2026-12-10-4b780b/project'/tests/*.sh; do bash -n \"$f\" || exit 1; done && echo OK all scripts parse",
+   "status": "PASS",
+   "summary": "OK all scripts parse"
+  }
+ ]
+}

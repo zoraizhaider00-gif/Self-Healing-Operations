@@ -1,0 +1,40 @@
+# Global Server Load Balancer (GSLB) - single public entry point.
+# Rendered by scripts/setup.sh from infra/sites.env.
+#
+# Active/standby failover between the two sites over the WAN bridge:
+#   site-a is the active server, site-b is "backup" and only receives
+#   traffic when every health check to site-a fails (fall 2 x 3s).
+global
+    log stdout format raw local0 info
+    maxconn 512
+
+defaults
+    mode http
+    log global
+    option httplog
+    option dontlognull
+    timeout connect 3s
+    timeout client  30s
+    timeout server  30s
+    retries 2
+    option redispatch
+
+frontend nexus_global
+    bind :8080
+    default_backend nexus_sites
+    http-response set-header X-Nexus-Served-By %[srv_name]
+
+backend nexus_sites
+    option httpchk GET /api/health
+    http-check expect status 200
+    default-server inter 3s fall 2 rise 3
+    server ${SITE_A_NAME} ${SITE_A_WAN_IP}:${FRONTEND_NODEPORT} check
+    server ${SITE_B_NAME} ${SITE_B_WAN_IP}:${FRONTEND_NODEPORT} check backup
+
+frontend stats
+    bind :8404
+    http-request use-service prometheus-exporter if { path /metrics }
+    stats enable
+    stats uri /stats
+    stats refresh 5s
+    stats show-legends
